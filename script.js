@@ -109,51 +109,51 @@
        EDITOR SELECTION
     -------------------------------------------------- */
 
-function saveSelection() {
-    const selection = window.getSelection();
+    function saveSelection() {
+        const selection = window.getSelection();
 
-    if (
-        selection &&
-        selection.rangeCount &&
-        editor.contains(selection.anchorNode) &&
-        editor.contains(selection.focusNode)
-    ) {
-        savedRange = selection.getRangeAt(0).cloneRange();
-    }
-}
-
-function restoreSelection() {
-    if (!savedRange) return false;
-
-    // Make sure the saved range still belongs to the editor.
-    if (
-        !editor.contains(savedRange.startContainer) ||
-        !editor.contains(savedRange.endContainer)
-    ) {
-        savedRange = null;
-        return false;
+        if (
+            selection &&
+            selection.rangeCount &&
+            editor.contains(selection.anchorNode) &&
+            editor.contains(selection.focusNode)
+        ) {
+            savedRange = selection.getRangeAt(0).cloneRange();
+        }
     }
 
-    const selection = window.getSelection();
+    function restoreSelection() {
+        if (!savedRange) return false;
 
-    selection.removeAllRanges();
-    selection.addRange(savedRange);
+        // Make sure the saved range still belongs to the editor.
+        if (
+            !editor.contains(savedRange.startContainer) ||
+            !editor.contains(savedRange.endContainer)
+        ) {
+            savedRange = null;
+            return false;
+        }
 
-    return true;
-}
+        const selection = window.getSelection();
 
-function focusEditor() {
-    editor.focus();
-    restoreSelection();
-}
+        selection.removeAllRanges();
+        selection.addRange(savedRange);
 
-// Keep track of selections even when the user interacts
-// with controls outside the editor.
-document.addEventListener("selectionchange", saveSelection);
+        return true;
+    }
 
-editor.addEventListener("mouseup", saveSelection);
-editor.addEventListener("keyup", saveSelection);
-editor.addEventListener("touchend", saveSelection);
+    function focusEditor() {
+        editor.focus();
+        restoreSelection();
+    }
+
+    // Keep track of selections even when the user interacts
+    // with controls outside the editor.
+    document.addEventListener("selectionchange", saveSelection);
+
+    editor.addEventListener("mouseup", saveSelection);
+    editor.addEventListener("keyup", saveSelection);
+    editor.addEventListener("touchend", saveSelection);
 
     function insertText(text) {
         focusEditor();
@@ -202,64 +202,65 @@ editor.addEventListener("touchend", saveSelection);
         changed();
     }
 
-    
 
-function applyColor(color) {
-    if (!color) return;
 
-    focusEditor();
+    function applyColor(color) {
+        if (!color) return;
 
-    const selection = window.getSelection();
+        focusEditor();
 
-    if (!selection || !selection.rangeCount) return;
+        const selection = window.getSelection();
 
-    const range = selection.getRangeAt(0);
+        if (!selection || !selection.rangeCount) return;
 
-    if (
-        !editor.contains(range.startContainer) ||
-        !editor.contains(range.endContainer)
-    ) {
-        return;
+        const range = selection.getRangeAt(0);
+
+        if (
+            !editor.contains(range.startContainer) ||
+            !editor.contains(range.endContainer)
+        ) {
+            return;
+        }
+
+        if (range.collapsed) {
+            return;
+        }
+
+        const span = document.createElement("span");
+        span.style.color = color;
+
+        span.appendChild(range.extractContents());
+        range.insertNode(span);
+
+        // Restore the selection around the newly colored text.
+        const newRange = document.createRange();
+        newRange.selectNodeContents(span);
+
+        selection.removeAllRanges();
+        selection.addRange(newRange);
+
+        saveSelection();
+        changed();
     }
 
-    if (range.collapsed) {
-        return;
-    }
+    // Save the selection BEFORE the native color picker takes focus.const textColor = $("#textColor");
 
-    const span = document.createElement("span");
-    span.style.color = color;
+    textColor.addEventListener("pointerdown", saveSelection);
+    textColor.addEventListener("mousedown", saveSelection);
+    textColor.addEventListener("touchstart", saveSelection);
 
-    span.appendChild(range.extractContents());
-    range.insertNode(span);
-
-    // Restore the selection around the newly colored text.
-    const newRange = document.createRange();
-    newRange.selectNodeContents(span);
-
-    selection.removeAllRanges();
-    selection.addRange(newRange);
-
-    saveSelection();
-    changed();
-}
-
-// Save the selection BEFORE the native color picker takes focus.
-$("#textColor").addEventListener("pointerdown", saveSelection);
-$("#textColor").addEventListener("mousedown", saveSelection);
-$("#textColor").addEventListener("touchstart", saveSelection);
-
-$("#textColor").addEventListener("change", event => {
-    applyColor(event.target.value);
-});
-
-$("#namedColor").addEventListener("pointerdown", saveSelection);
-
-$("#namedColor").addEventListener("change", event => {
-    if (event.target.value) {
+    textColor.addEventListener("input", event => {
         applyColor(event.target.value);
-        event.target.value = "";
-    }
-});
+    });
+
+    $("#namedColor").addEventListener("pointerdown", saveSelection);
+
+    $("#namedColor").addEventListener("change", event => {
+        if (event.target.value) {
+            applyColor(event.target.value);
+            event.target.value = "";
+        }
+    });
 
     document.querySelectorAll("[data-command]").forEach(button => {
         button.addEventListener("click", () => {
