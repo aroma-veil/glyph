@@ -243,13 +243,12 @@
         changed();
     }
 
-    // Save the selection BEFORE the native color picker takes focus.const textColor = $("#textColor");
+    // Save the selection BEFORE the native color picker takes focus.
+    $("#textColor").addEventListener("pointerdown", saveSelection);
+    $("#textColor").addEventListener("mousedown", saveSelection);
+    $("#textColor").addEventListener("touchstart", saveSelection);
 
-    textColor.addEventListener("pointerdown", saveSelection);
-    textColor.addEventListener("mousedown", saveSelection);
-    textColor.addEventListener("touchstart", saveSelection);
-
-    textColor.addEventListener("input", event => {
+    $("#textColor").addEventListener("change", event => {
         applyColor(event.target.value);
     });
 
@@ -260,6 +259,12 @@
             applyColor(event.target.value);
             event.target.value = "";
         }
+    });
+
+    $("#applyTextColor").addEventListener("pointerdown", saveSelection);
+
+    $("#applyTextColor").addEventListener("click", () => {
+        applyColor($("#textColor").value);
     });
 
     document.querySelectorAll("[data-command]").forEach(button => {
